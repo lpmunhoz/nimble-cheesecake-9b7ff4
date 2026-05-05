@@ -1,0 +1,349 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Teste de Perfil de Modos de Conflito</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: 'Segoe UI', Tahoma, sans-serif;
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    min-height: 100vh;
+    padding: 20px;
+    color: #333;
+  }
+  .container {
+    max-width: 800px;
+    margin: 0 auto;
+    background: #fff;
+    border-radius: 16px;
+    box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+    overflow: hidden;
+  }
+  header {
+    background: linear-gradient(135deg, #4a5fc1, #6b3fa0);
+    color: white;
+    padding: 30px;
+    text-align: center;
+  }
+  header h1 { font-size: 1.8rem; margin-bottom: 8px; }
+  header p { opacity: 0.9; font-size: 0.95rem; }
+  .progress-bar {
+    height: 6px;
+    background: #e0e0e0;
+  }
+  .progress-fill {
+    height: 100%;
+    background: linear-gradient(90deg, #4a5fc1, #6b3fa0);
+    width: 0%;
+    transition: width 0.3s ease;
+  }
+  .content { padding: 30px; }
+  .question-number {
+    color: #6b3fa0;
+    font-weight: 600;
+    margin-bottom: 12px;
+    font-size: 0.9rem;
+  }
+  .question-title {
+    font-size: 1.1rem;
+    margin-bottom: 20px;
+    color: #444;
+  }
+  .option {
+    display: block;
+    padding: 16px;
+    margin-bottom: 12px;
+    background: #f7f8fc;
+    border: 2px solid transparent;
+    border-radius: 10px;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+  .option:hover {
+    background: #eef0fa;
+    border-color: #6b3fa0;
+    transform: translateX(4px);
+  }
+  .option input { margin-right: 10px; }
+  .option.selected {
+    background: #ede4f7;
+    border-color: #6b3fa0;
+  }
+  .nav-buttons {
+    display: flex;
+    justify-content: space-between;
+    margin-top: 24px;
+  }
+  button {
+    padding: 12px 28px;
+    border: none;
+    border-radius: 8px;
+    font-size: 1rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+  .btn-primary {
+    background: linear-gradient(135deg, #4a5fc1, #6b3fa0);
+    color: white;
+  }
+  .btn-primary:hover:not(:disabled) { transform: translateY(-2px); box-shadow: 0 6px 16px rgba(107,63,160,0.4); }
+  .btn-primary:disabled { opacity: 0.4; cursor: not-allowed; }
+  .btn-secondary {
+    background: #e0e0e0;
+    color: #555;
+  }
+  .btn-secondary:hover { background: #d0d0d0; }
+  .result-card {
+    text-align: center;
+  }
+  .result-card h2 { color: #6b3fa0; margin-bottom: 16px; }
+  .chart {
+    margin: 24px 0;
+  }
+  .bar-row {
+    display: flex;
+    align-items: center;
+    margin-bottom: 14px;
+  }
+  .bar-label {
+    width: 130px;
+    text-align: right;
+    padding-right: 12px;
+    font-weight: 600;
+    color: #555;
+  }
+  .bar-track {
+    flex: 1;
+    height: 28px;
+    background: #f0f0f0;
+    border-radius: 6px;
+    overflow: hidden;
+    position: relative;
+  }
+  .bar-fill {
+    height: 100%;
+    border-radius: 6px;
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    padding-right: 10px;
+    color: white;
+    font-weight: 700;
+    font-size: 0.9rem;
+    transition: width 1s ease;
+  }
+  .mode-card {
+    background: #f7f8fc;
+    border-left: 4px solid #6b3fa0;
+    padding: 16px;
+    margin: 16px 0;
+    border-radius: 8px;
+    text-align: left;
+  }
+  .mode-card h3 { color: #6b3fa0; margin-bottom: 8px; }
+  .mode-card p { color: #555; font-size: 0.95rem; line-height: 1.5; }
+  footer {
+    text-align: center;
+    padding: 16px;
+    color: #888;
+    font-size: 0.85rem;
+    background: #f7f8fc;
+  }
+</style>
+</head>
+<body>
+<div class="container">
+  <header>
+    <h1>🤝 Teste de Perfil de Modos de Conflito</h1>
+    <p>Baseado no modelo Thomas-Kilmann (TKI)</p>
+  </header>
+  <div class="progress-bar"><div class="progress-fill" id="progress"></div></div>
+  <div class="content" id="content"></div>
+  <footer>Responda escolhendo a alternativa que MAIS se parece com você.</footer>
+</div>
+
+<script>
+// 30 pares de afirmações - cada letra mapeia para um modo:
+// CP=Competir, CL=Colaborar, CM=Comprometer, EV=Evitar, AC=Acomodar
+const questions = [
+  { a: "Há momentos em que deixo que outros assumam a responsabilidade de resolver o problema.", aMode: "EV",
+    b: "Em vez de discutir os pontos em que discordamos, tento enfatizar aqueles em que ambos concordamos.", bMode: "AC" },
+  { a: "Tento encontrar uma solução de compromisso.", aMode: "CM",
+    b: "Procuro lidar com todas as preocupações dele e minhas.", bMode: "CL" },
+  { a: "Geralmente sou firme na busca dos meus objetivos.", aMode: "CP",
+    b: "Eu poderia tentar acalmar os sentimentos do outro e preservar a relação.", bMode: "AC" },
+  { a: "Tento encontrar uma solução de compromisso.", aMode: "CM",
+    b: "Às vezes sacrifico meus desejos pelos desejos do outro.", bMode: "AC" },
+  { a: "Constantemente busco a ajuda do outro para encontrar uma solução.", aMode: "CL",
+    b: "Tento fazer o que é necessário para evitar tensões inúteis.", bMode: "EV" },
+  { a: "Tento evitar criar desconforto para mim mesmo.", aMode: "EV",
+    b: "Tento conseguir que minha posição prevaleça.", bMode: "CP" },
+  { a: "Tento adiar o assunto até ter tempo de pensar.", aMode: "EV",
+    b: "Cedo em alguns pontos em troca de outros.", bMode: "CM" },
+  { a: "Geralmente sou firme em buscar meus objetivos.", aMode: "CP",
+    b: "Tento colocar todas as preocupações e questões à mesa imediatamente.", bMode: "CL" },
+  { a: "Sinto que nem sempre vale a pena se preocupar com diferenças.", aMode: "EV",
+    b: "Faço algum esforço para conseguir o que quero.", bMode: "CP" },
+  { a: "Sou firme em buscar meus objetivos.", aMode: "CP",
+    b: "Tento encontrar uma solução de compromisso.", bMode: "CM" },
+  { a: "Tento colocar todas as preocupações à mesa imediatamente.", aMode: "CL",
+    b: "Eu poderia tentar acalmar os sentimentos do outro e preservar a relação.", bMode: "AC" },
+  { a: "Às vezes evito tomar posições que possam gerar controvérsia.", aMode: "EV",
+    b: "Deixarei que ele tenha algumas posições se ele me deixar ter algumas das minhas.", bMode: "CM" },
+  { a: "Proponho um meio-termo.", aMode: "CM",
+    b: "Pressiono para que meus pontos sejam aceitos.", bMode: "CP" },
+  { a: "Conto minhas ideias e peço as dele.", aMode: "CL",
+    b: "Tento mostrar a lógica e os benefícios da minha posição.", bMode: "CP" },
+  { a: "Eu poderia tentar acalmar os sentimentos do outro e preservar a relação.", aMode: "AC",
+    b: "Tento fazer o necessário para evitar tensões.", bMode: "EV" },
+  { a: "Tento não ferir os sentimentos do outro.", aMode: "AC",
+    b: "Tento convencer a outra pessoa dos méritos da minha posição.", bMode: "CP" },
+  { a: "Geralmente sou firme em buscar meus objetivos.", aMode: "CP",
+    b: "Tento fazer o necessário para evitar tensões inúteis.", bMode: "EV" },
+  { a: "Se isso faz a outra pessoa feliz, eu poderia deixá-la manter sua opinião.", aMode: "AC",
+    b: "Deixarei que ele tenha algumas posições se ele me deixar ter algumas das minhas.", bMode: "CM" },
+  { a: "Tento colocar todas as preocupações à mesa imediatamente.", aMode: "CL",
+    b: "Tento adiar o assunto até ter tempo de pensar.", bMode: "EV" },
+  { a: "Tento resolver imediatamente nossas diferenças.", aMode: "CL",
+    b: "Tento encontrar uma combinação justa de ganhos e perdas para ambos.", bMode: "CM" },
+  { a: "Ao abordar negociações, tento ser considerado com os desejos do outro.", aMode: "CL",
+    b: "Sempre tendo a discutir o problema diretamente.", bMode: "CP" },
+  { a: "Tento encontrar uma posição intermediária entre a dele e a minha.", aMode: "CM",
+    b: "Defendo meus desejos.", bMode: "CP" },
+  { a: "Geralmente me preocupo em satisfazer todos os nossos desejos.", aMode: "CL",
+    b: "Há momentos em que deixo que outros assumam a responsabilidade.", bMode: "EV" },
+  { a: "Se a posição do outro parece muito importante para ele, tentaria atender seus desejos.", aMode: "AC",
+    b: "Tento levá-lo a aceitar um compromisso.", bMode: "CM" },
+  { a: "Tento mostrar a lógica e os benefícios da minha posição.", aMode: "CP",
+    b: "Ao abordar negociações, tento ser considerado com os desejos do outro.", bMode: "AC" },
+  { a: "Proponho um meio-termo.", aMode: "CM",
+    b: "Quase sempre me preocupo em satisfazer todos os nossos desejos.", bMode: "CL" },
+  { a: "Às vezes evito tomar posições que possam criar controvérsias.", aMode: "EV",
+    b: "Se isso faz a outra pessoa feliz, eu poderia deixá-la manter sua opinião.", bMode: "AC" },
+  { a: "Geralmente sou firme em buscar meus objetivos.", aMode: "CP",
+    b: "Geralmente busco a ajuda do outro para encontrar uma solução.", bMode: "CL" },
+  { a: "Proponho um meio-termo.", aMode: "CM",
+    b: "Sinto que nem sempre vale a pena se preocupar com diferenças.", bMode: "EV" },
+  { a: "Tento não ferir os sentimentos do outro.", aMode: "AC",
+    b: "Sempre compartilho o problema com a outra pessoa para resolvermos juntos.", bMode: "CL" }
+];
+
+const modeInfo = {
+  CP: { name: "Competir", color: "#e74c3c", desc: "Assertivo e não cooperativo. Você busca seus próprios objetivos com firmeza, defendendo posições. Útil em emergências ou decisões impopulares mas necessárias." },
+  CL: { name: "Colaborar", color: "#27ae60", desc: "Assertivo e cooperativo. Você busca soluções que satisfaçam plenamente ambas as partes. Ideal para questões complexas e relacionamentos importantes." },
+  CM: { name: "Comprometer", color: "#f39c12", desc: "Intermediário em assertividade e cooperação. Busca soluções rápidas e mutuamente aceitáveis, com concessões de ambos os lados." },
+  EV: { name: "Evitar", color: "#7f8c8d", desc: "Não assertivo e não cooperativo. Adia ou se retira do conflito. Útil quando o assunto é trivial ou os ânimos precisam esfriar." },
+  AC: { name: "Acomodar", color: "#3498db", desc: "Não assertivo e cooperativo. Coloca os interesses do outro acima dos seus. Útil para preservar relações ou quando você está errado." }
+};
+
+let current = 0;
+const answers = [];
+
+function render() {
+  const content = document.getElementById('content');
+  document.getElementById('progress').style.width = ((current / questions.length) * 100) + '%';
+
+  if (current >= questions.length) return showResult();
+
+  const q = questions[current];
+  content.innerHTML = `
+    <div class="question-number">Questão ${current + 1} de ${questions.length}</div>
+    <div class="question-title">Considere as duas afirmações abaixo e escolha a que MAIS se parece com você:</div>
+    <label class="option" id="optA">
+      <input type="radio" name="answer" value="a"> <strong>A.</strong> ${q.a}
+    </label>
+    <label class="option" id="optB">
+      <input type="radio" name="answer" value="b"> <strong>B.</strong> ${q.b}
+    </label>
+    <div class="nav-buttons">
+      <button class="btn-secondary" onclick="prev()" ${current === 0 ? 'disabled' : ''}>← Voltar</button>
+      <button class="btn-primary" id="nextBtn" onclick="next()" disabled>
+        ${current === questions.length - 1 ? 'Ver Resultado' : 'Próxima →'}
+      </button>
+    </div>
+  `;
+
+  // Restaurar resposta se já existe
+  if (answers[current]) {
+    document.querySelector(`input[value="${answers[current]}"]`).checked = true;
+    document.getElementById('opt' + answers[current].toUpperCase()).classList.add('selected');
+    document.getElementById('nextBtn').disabled = false;
+  }
+
+  document.querySelectorAll('input[name="answer"]').forEach(input => {
+    input.addEventListener('change', e => {
+      document.querySelectorAll('.option').forEach(o => o.classList.remove('selected'));
+      document.getElementById('opt' + e.target.value.toUpperCase()).classList.add('selected');
+      document.getElementById('nextBtn').disabled = false;
+    });
+  });
+}
+
+function next() {
+  const sel = document.querySelector('input[name="answer"]:checked');
+  if (!sel) return;
+  answers[current] = sel.value;
+  current++;
+  render();
+}
+
+function prev() {
+  current--;
+  render();
+}
+
+function showResult() {
+  document.getElementById('progress').style.width = '100%';
+  const scores = { CP: 0, CL: 0, CM: 0, EV: 0, AC: 0 };
+  answers.forEach((ans, i) => {
+    const mode = ans === 'a' ? questions[i].aMode : questions[i].bMode;
+    scores[mode]++;
+  });
+
+  const sorted = Object.entries(scores).sort((a, b) => b[1] - a[1]);
+  const dominant = sorted[0][0];
+  const max = 12; // máximo aproximado por modo
+
+  let bars = '';
+  sorted.forEach(([mode, score]) => {
+    const pct = (score / max) * 100;
+    bars += `
+      <div class="bar-row">
+        <div class="bar-label">${modeInfo[mode].name}</div>
+        <div class="bar-track">
+          <div class="bar-fill" style="width:${pct}%; background:${modeInfo[mode].color};">${score}</div>
+        </div>
+      </div>`;
+  });
+
+  let cards = '';
+  sorted.forEach(([mode, score]) => {
+    cards += `
+      <div class="mode-card" style="border-left-color:${modeInfo[mode].color}">
+        <h3>${modeInfo[mode].name} — ${score} pontos</h3>
+        <p>${modeInfo[mode].desc}</p>
+      </div>`;
+  });
+
+  document.getElementById('content').innerHTML = `
+    <div class="result-card">
+      <h2>🎉 Seu Resultado</h2>
+      <p style="margin-bottom:8px;">Seu modo dominante de lidar com conflitos é:</p>
+      <h2 style="font-size:2rem; color:${modeInfo[dominant].color}">${modeInfo[dominant].name}</h2>
+      <div class="chart">${bars}</div>
+      <h3 style="text-align:left; margin:24px 0 12px; color:#444;">Detalhes de cada modo:</h3>
+      ${cards}
+      <div class="nav-buttons" style="justify-content:center;">
+        <button class="btn-primary" onclick="location.reload()">🔄 Refazer Teste</button>
+      </div>
+    </div>
+  `;
+}
+
+render();
+</script>
+</body>
+</html>
